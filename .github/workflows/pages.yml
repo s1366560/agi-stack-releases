@@ -52,7 +52,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          SOURCE_REPOSITORY: s1366560/agi-demos
+          SOURCE_REPOSITORY: s1366560/agi-stack
         run: node scripts/sync-releases.mjs --out dist
 
       - name: Upload GitHub Pages artifact

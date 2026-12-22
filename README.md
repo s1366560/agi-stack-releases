@@ -4,7 +4,7 @@ Official public release distribution repository and GitHub Pages download site f
 
 - **Download Site**: https://s1366560.github.io/agi-stack-releases/
 - **GitHub Releases**: https://github.com/s1366560/agi-stack-releases/releases
-- **Source Repository**: https://github.com/s1366560/agi-demos
+- **Source Repository**: https://github.com/s1366560/agi-stack
 
 ## Supported Targets
 

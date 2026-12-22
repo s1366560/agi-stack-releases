@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULT_RELEASE_REPO = 's1366560/agi-stack-releases';
-export const DEFAULT_SOURCE_REPO = 's1366560/agi-demos';
+export const DEFAULT_SOURCE_REPO = 's1366560/agi-stack';
 const SEMVER_RE = /^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 const SHA256_LINE_RE = /^([0-9a-fA-F]{64})\s+\*?([^\s/\\][^\r\n/\\]*)$/;
 const MAX_CHECKSUMS_BYTES = 262_144;
