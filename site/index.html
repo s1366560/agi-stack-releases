@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AGI Stack Desktop — Official Downloads</title>
+  <meta
+    name="description"
+    content="Official signed installers and differential auto-update releases for AGI Stack Desktop on macOS (Apple Silicon & Intel), Windows (x64 & ARM64), and Linux (x64 & ARM64)."
+  >
+  <meta property="og:title" content="AGI Stack Desktop — Official Downloads">
+  <meta
+    property="og:description"
+    content="Download signed AGI Stack Desktop installers for macOS, Windows, and Linux with Ed25519 manifest verification and differential updates."
+  >
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  >
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#top">
+        <img class="brand-icon" src="./icon.svg" alt="AGI Stack icon" width="28" height="28">
+        <span>AGI Stack <span class="brand-sub" data-i18n="brandSub">Desktop</span></span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#platforms" data-i18n="navDownloads">Downloads</a>
+        <a href="#verification" data-i18n="navVerify">Verification</a>
+        <a href="#history" data-i18n="navHistory">Releases</a>
+        <a href="https://github.com/s1366560/agi-demos" target="_blank" rel="noopener noreferrer" data-i18n="navSource">Source</a>
+      </nav>
+      <div class="header-controls">
+        <button id="lang-toggle" class="icon-btn" type="button" aria-label="Switch language">EN</button>
+        <button id="theme-toggle" class="icon-btn" type="button" aria-label="Switch theme">Theme</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-grid">
+        <div>
+          <h1 id="hero-heading" class="hero-title" data-i18n="heroTitle">Download AGI Stack Desktop</h1>
+          <p class="hero-lead" data-i18n="heroLead">
+            Unified Rust agent runtime and local desktop shell with Ed25519-verified manifests and .blockmap differential auto-updates across macOS, Windows, and Linux.
+          </p>
+          <div class="channel-bar" role="tablist" aria-label="Release channel">
+            <button id="channel-stable" class="channel-tab" type="button" role="tab" aria-selected="true" data-channel="stable" data-i18n="channelStable">
+              Stable
+            </button>
+            <button id="channel-beta" class="channel-tab" type="button" role="tab" aria-selected="false" data-channel="beta" data-i18n="channelBeta">
+              Beta
+            </button>
+          </div>
+          <div id="hero-meta" class="hero-meta"></div>
+        </div>
+
+        <aside id="spotlight-panel" class="spotlight-panel" aria-live="polite">
+          <div class="spotlight-label" data-i18n="loadingLabel">Loading release catalog</div>
+          <h2 class="spotlight-heading" data-i18n="loadingTitle">Checking latest installers...</h2>
+        </aside>
+      </div>
+    </section>
+
+    <section id="platforms" class="section" aria-labelledby="platforms-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="platforms-heading" class="section-title" data-i18n="platformsTitle">All Platforms</h2>
+          <p class="section-subtitle" data-i18n="platformsSubtitle">
+            Standard native installers served directly from GitHub Releases for all 6 supported targets.
+          </p>
+        </div>
+      </div>
+      <div id="platform-grid" class="platform-grid"></div>
+    </section>
+
+    <section id="verification" class="section" aria-labelledby="verification-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="verification-heading" class="section-title" data-i18n="verifyTitle">Cryptographic Verification</h2>
+          <p class="section-subtitle" data-i18n="verifySubtitle">
+            Every release ships SHA256SUMS.txt and fail-closed Ed25519 detached signatures (.sig) verified by the desktop updater before downloading.
+          </p>
+        </div>
+      </div>
+      <div class="verify-panel">
+        <div class="verify-block">
+          <h3 data-i18n="trustedKeysTitle">Pinned Ed25519 Release Signing Key</h3>
+          <p data-i18n="trustedKeysDesc">
+            The desktop client embeds this public key trust store to verify latest-*.yml update manifests before applying any differential update.
+          </p>
+          <div id="trusted-keys-list" class="key-table"></div>
+        </div>
+        <div class="verify-block">
+          <h3 data-i18n="checksumTitle">Verify Downloaded Installer (SHA-256)</h3>
+          <p data-i18n="checksumDesc">
+            Compare the local file hash against SHA256SUMS.txt from the same release tag.
+          </p>
+          <div class="cmd-tabs" role="tablist" aria-label="Verification shell">
+            <button id="cmd-tab-mac" class="cmd-tab" type="button" role="tab" aria-selected="true" data-shell="mac">macOS</button>
+            <button id="cmd-tab-win" class="cmd-tab" type="button" role="tab" aria-selected="false" data-shell="win">Windows</button>
+            <button id="cmd-tab-linux" class="cmd-tab" type="button" role="tab" aria-selected="false" data-shell="linux">Linux</button>
+          </div>
+          <div class="code-box">
+            <button id="copy-cmd-btn" class="copy-mini" type="button" data-i18n="copy">Copy</button>
+            <pre id="verify-command"></pre>
+          </div>
+          <div id="verify-artifact-links" class="artifact-links"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="history" class="section" aria-labelledby="history-heading">
+      <div class="section-header">
+        <div>
+          <h2 id="history-heading" class="section-title" data-i18n="historyTitle">Release History</h2>
+          <p class="section-subtitle" data-i18n="historySubtitle">
+            Synchronized automatically from published GitHub Releases.
+          </p>
+        </div>
+        <a id="all-releases-link" class="text-link" href="https://github.com/s1366560/agi-stack-releases/releases" target="_blank" rel="noopener noreferrer" data-i18n="viewAllGitHub">
+          View on GitHub
+        </a>
+      </div>
+      <div id="history-list" class="history-list"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div id="footer-sync-meta">AGI Stack Desktop Releases</div>
+      <div class="footer-links">
+        <a href="https://github.com/s1366560/agi-demos" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">Source Code</a>
+        <a href="https://github.com/s1366560/agi-stack-releases/releases" target="_blank" rel="noopener noreferrer" data-i18n="footerReleases">GitHub Releases</a>
+        <a href="./data/releases.json" target="_blank" rel="noopener noreferrer">releases.json</a>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
