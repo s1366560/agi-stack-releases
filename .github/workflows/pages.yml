@@ -4,31 +4,33 @@ on:
   push:
     branches:
       - main
+  pull_request:
+    branches:
+      - main
   release:
     types:
       - published
+      - unpublished
       - edited
       - deleted
-      - prereleased
-      - released
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.head_ref || github.run_id) || (github.event_name == 'release' && 'pages-release-dispatch' || 'pages') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build:
-    name: Sync Releases & Build Pages
+  validate:
+    name: Validate Tests & Catalog Build
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -40,8 +42,73 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run release sync tests
-        run: node --test scripts/sync-releases.test.mjs
+      - name: Run unit tests
+        run: node --test scripts/*.test.mjs
+
+      - name: Validate offline static build
+        run: node scripts/sync-releases.mjs --offline --out dist-offline
+
+      - name: Validate live GitHub Releases metadata sync
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          SOURCE_REPOSITORY: s1366560/agi-stack
+        run: node scripts/sync-releases.mjs --out dist-live-check
+
+  # Workaround for actions/deploy-pages#383:
+  # Deployments triggered directly by `release` events target a tag ref whose commit SHA
+  # is already deployed on `main`; GitHub Pages can report success while leaving origin
+  # serving the older bundle. Re-dispatching as `workflow_dispatch` on the default branch
+  # deploys cleanly and avoids duplicate runs from `released`/`prereleased`.
+  redispatch:
+    name: Dispatch Pages Deploy on Default Branch
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Re-dispatch workflow on default branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_ACTION: ${{ github.event.action }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          BRANCH="${DEFAULT_BRANCH:-main}"
+          echo "Re-dispatching pages.yml on branch '${BRANCH}' for release event '${RELEASE_ACTION}' (tag: ${RELEASE_TAG:-unknown})."
+          gh api \
+            --method POST \
+            "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/dispatches" \
+            -f "ref=${BRANCH}"
+
+  build:
+    name: Sync Releases & Build Pages
+    if: github.event_name != 'release' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+    outputs:
+      generated_at: ${{ steps.sync.outputs.generated_at }}
+      latest_stable: ${{ steps.sync.outputs.latest_stable }}
+      latest_beta: ${{ steps.sync.outputs.latest_beta }}
+      release_count: ${{ steps.sync.outputs.release_count }}
+      catalog_sha256: ${{ steps.sync.outputs.catalog_sha256 }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Run unit tests
+        run: node --test scripts/*.test.mjs
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
@@ -49,11 +116,28 @@ jobs:
           enablement: true
 
       - name: Sync GitHub Releases catalog and build static site
+        id: sync
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           SOURCE_REPOSITORY: s1366560/agi-stack
-        run: node scripts/sync-releases.mjs --out dist
+        run: |
+          node scripts/sync-releases.mjs --out dist --summary-out "${RUNNER_TEMP}/sync-summary.json"
+          node -e '
+            const fs = require("node:fs");
+            const summary = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+            const fields = [
+              ["generated_at", summary.generatedAt ?? ""],
+              ["latest_stable", summary.latestStable ?? ""],
+              ["latest_beta", summary.latestBeta ?? ""],
+              ["release_count", String(summary.releaseCount ?? 0)],
+              ["catalog_sha256", summary.catalogSha256 ?? ""],
+            ];
+            for (const [k, v] of fields) {
+              if (/[\r\n]/.test(v)) throw new Error(`Unexpected newline in output ${k}`);
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`, "utf8");
+            }
+          ' "${RUNNER_TEMP}/sync-summary.json"
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v5
@@ -63,8 +147,15 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
+    if: github.event_name != 'release' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -72,3 +163,47 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  verify:
+    name: Verify Live Pages Readback
+    needs:
+      - build
+      - deploy
+    if: github.event_name != 'release' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout verification script
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Verify live published catalog and root page
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_GENERATED_AT: ${{ needs.build.outputs.generated_at }}
+          EXPECTED_LATEST_STABLE: ${{ needs.build.outputs.latest_stable }}
+          EXPECTED_LATEST_BETA: ${{ needs.build.outputs.latest_beta }}
+          EXPECTED_RELEASE_COUNT: ${{ needs.build.outputs.release_count }}
+          EXPECTED_CATALOG_SHA256: ${{ needs.build.outputs.catalog_sha256 }}
+        run: |
+          node scripts/verify-live-pages.mjs \
+            --site-url "${PAGE_URL:-https://s1366560.github.io/agi-stack-releases/}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --expected-generated-at "${EXPECTED_GENERATED_AT}" \
+            --expected-latest-stable "${EXPECTED_LATEST_STABLE}" \
+            --expected-latest-beta "${EXPECTED_LATEST_BETA}" \
+            --expected-release-count "${EXPECTED_RELEASE_COUNT}" \
+            --expected-sha256 "${EXPECTED_CATALOG_SHA256}" \
+            --initial-delay-seconds 5 \
+            --interval-seconds 15 \
+            --timeout-seconds 180 \
+            --summary-file "${GITHUB_STEP_SUMMARY}"

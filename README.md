@@ -17,9 +17,9 @@ Every `v*` release publishes 23 verified artifacts covering all 6 desktop target
 
 ## Automated Download Site Synchronization
 
-`.github/workflows/pages.yml` automatically regenerates `data/releases.json` and redeploys GitHub Pages on:
+`.github/workflows/pages.yml` automatically regenerates `data/releases.json`, deploys GitHub Pages, and verifies the live public `data/releases.json` and root page before marking the run successful:
 
-- `release` events (`published`, `edited`, `deleted`, `prereleased`, `released`)
+- `release` events (`published`, `unpublished`, `edited`, `deleted`) re-dispatch `pages.yml` via `workflow_dispatch` on `main` (avoiding GitHub Pages silent same-SHA drop on tag-ref `release` deploys, `actions/deploy-pages#383`)
 - `push` to `main`
 - Scheduled refresh every 6 hours and manual `workflow_dispatch`
 
