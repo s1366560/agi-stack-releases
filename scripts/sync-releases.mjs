@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -297,8 +298,15 @@ export function buildSiteDist({ siteDir, outDir, catalog }) {
   fs.rmSync(outDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(outDir, 'data'), { recursive: true });
   fs.cpSync(siteDir, outDir, { recursive: true });
-  fs.writeFileSync(path.join(outDir, 'data', 'releases.json'), `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
+  const catalogPath = path.join(outDir, 'data', 'releases.json');
+  const catalogJson = `${JSON.stringify(catalog, null, 2)}\n`;
+  fs.writeFileSync(catalogPath, catalogJson, 'utf8');
   fs.writeFileSync(path.join(outDir, '.nojekyll'), '', 'utf8');
+  return {
+    catalogPath,
+    catalogSha256: crypto.createHash('sha256').update(catalogJson, 'utf8').digest('hex'),
+    bytes: Buffer.byteLength(catalogJson, 'utf8'),
+  };
 }
 
 async function fetchJson(url, headers) {
@@ -363,6 +371,10 @@ async function runCli() {
   const outDir = outArgIdx >= 0 && process.argv[outArgIdx + 1]
     ? path.resolve(process.argv[outArgIdx + 1])
     : path.join(rootDir, 'dist');
+  const summaryArgIdx = process.argv.indexOf('--summary-out');
+  const summaryOut = summaryArgIdx >= 0 && process.argv[summaryArgIdx + 1]
+    ? path.resolve(process.argv[summaryArgIdx + 1])
+    : '';
 
   const trustedKeysPath = path.join(rootDir, 'trusted-keys.json');
   const trustedKeys = fs.existsSync(trustedKeysPath)
@@ -384,22 +396,28 @@ async function runCli() {
     sourceRepo,
   });
 
-  buildSiteDist({
+  const distMeta = buildSiteDist({
     siteDir: path.join(rootDir, 'site'),
     outDir,
     catalog,
   });
 
-  process.stdout.write(
-    JSON.stringify({
-      ok: true,
-      outDir,
-      releaseCount: catalog.releases.length,
-      latestStable: catalog.latestStable?.version ?? null,
-      latestBeta: catalog.latestBeta?.version ?? null,
-      trustedKeyCount: catalog.trustedKeys.length,
-    }) + '\n',
-  );
+  const summary = {
+    ok: true,
+    outDir,
+    generatedAt: catalog.generatedAt,
+    releaseCount: catalog.releases.length,
+    latestStable: catalog.latestStable?.version ?? null,
+    latestBeta: catalog.latestBeta?.version ?? null,
+    trustedKeyCount: catalog.trustedKeys.length,
+    catalogSha256: distMeta.catalogSha256,
+  };
+  const summaryLine = `${JSON.stringify(summary)}\n`;
+  if (summaryOut) {
+    fs.mkdirSync(path.dirname(summaryOut), { recursive: true });
+    fs.writeFileSync(summaryOut, summaryLine, 'utf8');
+  }
+  process.stdout.write(summaryLine);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

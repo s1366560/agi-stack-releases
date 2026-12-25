@@ -171,7 +171,7 @@ test('normalizeRelease ignores untrusted asset URLs', () => {
   assert.equal(normalized.installerCount, 5);
 });
 
-test('buildSiteDist copies static assets, writes releases.json and .nojekyll', (t) => {
+test('buildSiteDist copies static assets, writes releases.json and .nojekyll, and returns catalog SHA-256 metadata', (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agi-pages-test-'));
   t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
   const siteDir = path.join(tmp, 'site');
@@ -179,11 +179,16 @@ test('buildSiteDist copies static assets, writes releases.json and .nojekyll', (
   fs.mkdirSync(siteDir, { recursive: true });
   fs.writeFileSync(path.join(siteDir, 'index.html'), '<h1>AGI Stack</h1>', 'utf8');
 
-  const catalog = buildCatalog({ rawReleases: [] });
-  buildSiteDist({ siteDir, outDir, catalog });
+  const catalog = buildCatalog({ rawReleases: [], generatedAt: '2026-12-25T04:01:13.626Z' });
+  const distMeta = buildSiteDist({ siteDir, outDir, catalog });
 
   assert.equal(fs.existsSync(path.join(outDir, 'index.html')), true);
   assert.equal(fs.existsSync(path.join(outDir, '.nojekyll')), true);
-  const written = JSON.parse(fs.readFileSync(path.join(outDir, 'data', 'releases.json'), 'utf8'));
+  const rawJson = fs.readFileSync(path.join(outDir, 'data', 'releases.json'), 'utf8');
+  const written = JSON.parse(rawJson);
   assert.equal(written.releaseRepo, REPO);
+  assert.equal(distMeta.catalogPath, path.join(outDir, 'data', 'releases.json'));
+  assert.equal(distMeta.bytes, Buffer.byteLength(rawJson, 'utf8'));
+  assert.match(distMeta.catalogSha256, /^[0-9a-f]{64}$/);
 });
+
