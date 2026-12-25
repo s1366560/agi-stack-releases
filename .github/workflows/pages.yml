@@ -1,5 +1,11 @@
 name: Deploy Download Site
 
+# Note on triggers & least privilege:
+# GitHub Pages deployments triggered directly by `release` events on a tag ref whose commit SHA
+# already deployed on `main` can report success while leaving origin stale (actions/deploy-pages#383).
+# To keep zero additional permissions (no `actions: write`, no `workflow_run` chain), this workflow
+# deploys only from `main` (`push`, manual `workflow_dispatch`, and an hourly `schedule` fallback)
+# and verifies the live public `data/releases.json` and root page after every deployment.
 on:
   push:
     branches:
@@ -7,20 +13,14 @@ on:
   pull_request:
     branches:
       - main
-  release:
-    types:
-      - published
-      - unpublished
-      - edited
-      - deleted
   schedule:
-    - cron: "17 */6 * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.head_ref || github.run_id) || (github.event_name == 'release' && 'pages-release-dispatch' || 'pages') }}
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.head_ref || github.run_id) || 'pages' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -55,36 +55,9 @@ jobs:
           SOURCE_REPOSITORY: s1366560/agi-stack
         run: node scripts/sync-releases.mjs --out dist-live-check
 
-  # Workaround for actions/deploy-pages#383:
-  # Deployments triggered directly by `release` events target a tag ref whose commit SHA
-  # is already deployed on `main`; GitHub Pages can report success while leaving origin
-  # serving the older bundle. Re-dispatching as `workflow_dispatch` on the default branch
-  # deploys cleanly and avoids duplicate runs from `released`/`prereleased`.
-  redispatch:
-    name: Dispatch Pages Deploy on Default Branch
-    if: github.event_name == 'release'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Re-dispatch workflow on default branch
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          RELEASE_ACTION: ${{ github.event.action }}
-          RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: |
-          BRANCH="${DEFAULT_BRANCH:-main}"
-          echo "Re-dispatching pages.yml on branch '${BRANCH}' for release event '${RELEASE_ACTION}' (tag: ${RELEASE_TAG:-unknown})."
-          gh api \
-            --method POST \
-            "repos/${GITHUB_REPOSITORY}/actions/workflows/pages.yml/dispatches" \
-            -f "ref=${BRANCH}"
-
   build:
     name: Sync Releases & Build Pages
-    if: github.event_name != 'release' && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -147,7 +120,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'release' && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -169,7 +142,7 @@ jobs:
     needs:
       - build
       - deploy
-    if: github.event_name != 'release' && github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

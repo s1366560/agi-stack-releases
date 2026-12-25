@@ -347,16 +347,38 @@ test('parseCliArgs parses expected metadata and bounded timeout options cleanly'
   assert.equal(opts.timeoutMs, 180000);
 });
 
-test('pages.yml re-dispatches release events onto default branch and runs post-deploy live verification', () => {
-  const workflow = fs.readFileSync(path.join(ROOT_DIR, '.github', 'workflows', 'pages.yml'), 'utf8');
-
-  assert.match(workflow, /pull_request:/);
-  assert.match(workflow, /redispatch:/);
-  assert.match(workflow, /if:\s*github\.event_name == 'release'/);
-  assert.match(workflow, /actions\/workflows\/pages\.yml\/dispatches/);
-  assert.match(workflow, /if:\s*github\.event_name != 'release' && github\.event_name != 'pull_request'/);
-  assert.match(workflow, /verify:/);
-  assert.match(workflow, /scripts\/verify-live-pages\.mjs/);
-  assert.doesNotMatch(workflow, /^\s*-\s*released\s*$/m);
-  assert.doesNotMatch(workflow, /^\s*-\s*prereleased\s*$/m);
+test('parseCliArgs rejects missing flag values followed by another flag or end of argv', () => {
+  assert.throws(
+    () => parseCliArgs(['--repo', '--timeout-seconds', '10']),
+    /Missing value for --repo/,
+  );
+  assert.throws(
+    () => parseCliArgs(['--site-url']),
+    /Missing value for --site-url/,
+  );
 });
+
+test('pages.yml keeps zero new permissions, drops tag release deploy, uses hourly schedule, and verifies live readback', () => {
+  const workflow = fs
+    .readFileSync(path.join(ROOT_DIR, '.github', 'workflows', 'pages.yml'), 'utf8')
+    .replace(/^\s*#.*$/gm, '');
+
+  assert.match(workflow, /^permissions:\s*\{\}\s*$/m);
+  assert.match(workflow, /^\s*push:\s*$/m);
+  assert.match(workflow, /^\s*pull_request:\s*$/m);
+  assert.match(workflow, /cron:\s*"17 \* \* \* \*"/);
+  assert.match(workflow, /^\s*workflow_dispatch:\s*$/m);
+  assert.match(workflow, /^\s*validate:\s*$/m);
+  assert.match(workflow, /^\s*build:\s*$/m);
+  assert.match(workflow, /^\s*deploy:\s*$/m);
+  assert.match(workflow, /^\s*verify:\s*$/m);
+  assert.match(workflow, /scripts\/verify-live-pages\.mjs/);
+
+  assert.doesNotMatch(workflow, /actions:\s*write/);
+  assert.doesNotMatch(workflow, /contents:\s*write/);
+  assert.doesNotMatch(workflow, /^\s*release:\s*$/m);
+  assert.doesNotMatch(workflow, /^\s*workflow_run:\s*$/m);
+  assert.doesNotMatch(workflow, /^\s*redispatch:\s*$/m);
+  assert.doesNotMatch(workflow, /actions\/workflows\/pages\.yml\/dispatches/);
+});
+

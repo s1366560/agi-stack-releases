@@ -378,7 +378,10 @@ export function formatVerificationReport(result) {
 export function parseCliArgs(argv) {
   const getFlag = (name) => {
     const idx = argv.indexOf(name);
-    if (idx < 0 || idx + 1 >= argv.length) return undefined;
+    if (idx < 0) return undefined;
+    if (idx + 1 >= argv.length || argv[idx + 1].startsWith('--')) {
+      throw new Error(`Missing value for ${name}`);
+    }
     return argv[idx + 1];
   };
 
