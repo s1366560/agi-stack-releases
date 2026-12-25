@@ -1,11 +1,15 @@
 name: Deploy Download Site
 
-# Note on triggers & least privilege:
-# GitHub Pages deployments triggered directly by `release` events on a tag ref whose commit SHA
-# already deployed on `main` can report success while leaving origin stale (actions/deploy-pages#383).
-# To keep zero additional permissions (no `actions: write`, no `workflow_run` chain), this workflow
-# deploys only from `main` (`push`, manual `workflow_dispatch`, and an hourly `schedule` fallback)
-# and verifies the live public `data/releases.json` and root page after every deployment.
+# Zero-new-permission automatic release sync (Option B):
+# - Direct `release` tag-ref Pages deploys reusing an already-deployed `main` SHA can report
+#   success while leaving origin stale (actions/deploy-pages#383).
+# - `.github/workflows/release-signal.yml` (permissions: {}, release-only, no checkout/artifacts)
+#   signals release updates; this workflow listens via `workflow_run` (which always executes on
+#   default branch `refs/heads/main`), enforces strict same-repo/release/path guards, checks out
+#   only `main`, builds strictly from this repo's official non-draft releases + `trusted-keys.json`,
+#   and runs bounded live readback verification after every deployment.
+# - End-to-end real `release` -> `workflow_run` -> `deploy-pages` propagation is UNTESTED until
+#   the next normal official release; hourly schedule and manual workflow_dispatch remain as fallbacks.
 on:
   push:
     branches:
@@ -13,6 +17,11 @@ on:
   pull_request:
     branches:
       - main
+  workflow_run:
+    workflows:
+      - "Release Event Signal"
+    types:
+      - completed
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
@@ -57,7 +66,7 @@ jobs:
 
   build:
     name: Sync Releases & Build Pages
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.repository.full_name == github.repository && github.event.workflow_run.path == '.github/workflows/release-signal.yml'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -120,7 +129,7 @@ jobs:
   deploy:
     name: Deploy to GitHub Pages
     needs: build
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.repository.full_name == github.repository && github.event.workflow_run.path == '.github/workflows/release-signal.yml'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -142,7 +151,7 @@ jobs:
     needs:
       - build
       - deploy
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'release' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.repository.full_name == github.repository && github.event.workflow_run.path == '.github/workflows/release-signal.yml'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

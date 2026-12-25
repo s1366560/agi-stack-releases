@@ -19,24 +19,29 @@ Every `v*` release publishes 23 verified artifacts covering all 6 desktop target
 
 `.github/workflows/pages.yml` regenerates `data/releases.json`, deploys GitHub Pages strictly from `main`, and runs a bounded post-deploy public readback check (`scripts/verify-live-pages.mjs`) against both the root page and `data/releases.json` before reporting success:
 
-- **Manual `workflow_dispatch` on `main` (required immediately after each official release)**
+- **Automatic release event chain (`release-signal.yml` → `pages.yml` via `workflow_run` on `main`)**:
+  - `.github/workflows/release-signal.yml` subscribes only to `release` events (`published`, `unpublished`, `edited`, `deleted`) with `permissions: {}` and performs no checkout, secret access, or artifact upload.
+  - `.github/workflows/pages.yml` listens to `workflow_run` (`completed`) for `Release Event Signal` (running on default branch `refs/heads/main`), enforces same-repo / `event == 'release'` / `conclusion == 'success'` / exact workflow path guards, checks out only `main`, and builds strictly from this repository's official non-draft Releases and pinned `trusted-keys.json`.
+  - No additional token permissions (`actions: write`, `contents: write`) or cross-repo credentials are added.
+  - **Verification status**: end-to-end live `release` → `workflow_run` → `deploy-pages` same-SHA propagation is currently **UNTESTED** until the next normal official release; `Verify Live Pages Readback` will verify it automatically on that release (failing loudly instead of false-green if origin remains stale).
 - **`push` to `main`**
-- **Hourly fallback `schedule` (`17 * * * *`)**
+- **Hourly fallback `schedule` (`17 * * * *`)** and **manual `workflow_dispatch` on `main`**
 
-> **Why direct `release` tag-ref deploys are disabled:** GitHub Pages deployments triggered by tag-ref `release` events that reuse an already-deployed `main` commit SHA can report success while leaving origin serving the older bundle (`actions/deploy-pages#383`). Keeping deployments strictly on `main` avoids silent stale deploys without adding `actions: write` or `workflow_run` privileges.
+> **Why direct `release` tag-ref deploys are avoided:** GitHub Pages deployments triggered directly by tag-ref `release` events that reuse an already-deployed `main` commit SHA can report success while leaving origin serving the older bundle (`actions/deploy-pages#383`).
 
-### Standard Release Refresh Procedure
+### Post-Release Live Check & Manual Fallback
 
-Immediately after publishing an official GitHub Release (do not wait for the hourly fallback), the existing release owner triggers a normal Pages refresh on `main` using existing repository permissions and verifies the live site:
+After publishing an official GitHub Release, confirm that the downstream `Deploy Download Site` run (`Verify Live Pages Readback`) passes and that both `https://s1366560.github.io/agi-stack-releases/` and `https://s1366560.github.io/agi-stack-releases/data/releases.json` show the new version, all 6 installer links/SHA-256 hashes, `SHA256SUMS.txt`, and 5 `.sig` manifests. If a manual refresh on `main` is ever needed immediately:
 
 ```bash
 gh workflow run pages.yml -R s1366560/agi-stack-releases --ref main
 ```
 
-After the workflow (including `Verify Live Pages Readback`) completes, confirm:
+Optional standalone live readback check:
 
-1. Root page (`https://s1366560.github.io/agi-stack-releases/`) displays the new Stable version, all 6 installer links/SHA-256 hashes, `SHA256SUMS.txt` + 5 `.sig` manifests, release notes/history, and updated sync timestamp.
-2. Public catalog (`https://s1366560.github.io/agi-stack-releases/data/releases.json`) matches the newly published GitHub Release (optionally verified via `node scripts/verify-live-pages.mjs --expected-latest-stable <version>`).
+```bash
+node scripts/verify-live-pages.mjs --expected-latest-stable <version>
+```
 
 Installers are never committed into Git or GitHub Pages; the static site links directly to GitHub Releases assets and embeds SHA-256 hashes from `SHA256SUMS.txt` at build time so visitors never hit browser GitHub API rate limits.
 

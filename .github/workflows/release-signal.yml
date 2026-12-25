@@ -1,0 +1,33 @@
+name: Release Event Signal
+
+# Zero-permission release trigger bridge for Deploy Download Site (.github/workflows/pages.yml).
+# GitHub Pages deployments triggered directly by `release` events on a tag ref reusing an
+# already-deployed `main` commit SHA can report success while leaving origin stale
+# (actions/deploy-pages#383). Emitting a zero-privilege signal here lets pages.yml run via
+# `workflow_run` on `refs/heads/main` without adding `actions: write`, `contents: write`,
+# secrets, artifacts, or cross-repo permissions.
+# Note: end-to-end live `release` -> `workflow_run` -> `deploy-pages` same-SHA propagation is
+# marked UNTESTED until the next normal official release; pages.yml's live readback gate plus
+# hourly schedule and manual workflow_dispatch remain active as safeguards.
+on:
+  release:
+    types:
+      - published
+      - unpublished
+      - edited
+      - deleted
+
+permissions: {}
+
+concurrency:
+  group: release-event-signal
+  cancel-in-progress: false
+
+jobs:
+  signal:
+    name: Record Release Event Signal
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Record release event
+        run: echo "Release event signal recorded for downstream Pages sync."

@@ -358,7 +358,28 @@ test('parseCliArgs rejects missing flag values followed by another flag or end o
   );
 });
 
-test('pages.yml keeps zero new permissions, drops tag release deploy, uses hourly schedule, and verifies live readback', () => {
+test('release-signal.yml emits a zero-permission release-only signal with no checkout, secrets, or untrusted input', () => {
+  const signalPath = path.join(ROOT_DIR, '.github', 'workflows', 'release-signal.yml');
+  assert.equal(fs.existsSync(signalPath), true, 'release-signal.yml must exist');
+  const signal = fs.readFileSync(signalPath, 'utf8').replace(/^\s*#.*$/gm, '');
+
+  assert.match(signal, /^name:\s*Release Event Signal\s*$/m);
+  assert.match(signal, /^permissions:\s*\{\}\s*$/m);
+  assert.match(signal, /^\s*release:\s*$/m);
+  assert.match(signal, /^\s*-\s*published\s*$/m);
+  assert.match(signal, /^\s*-\s*unpublished\s*$/m);
+  assert.match(signal, /^\s*-\s*edited\s*$/m);
+  assert.match(signal, /^\s*-\s*deleted\s*$/m);
+  assert.match(signal, /cancel-in-progress:\s*false/);
+
+  assert.doesNotMatch(signal, /^\s*-\s*released\s*$/m);
+  assert.doesNotMatch(signal, /^\s*-\s*prereleased\s*$/m);
+  assert.doesNotMatch(signal, /^\s*(pull_request|pull_request_target|push|workflow_dispatch|issues|issue_comment):/m);
+  assert.doesNotMatch(signal, /\b(read|write)\b/);
+  assert.doesNotMatch(signal, /actions\/checkout|upload-artifact|secrets\.|github\.event\./);
+});
+
+test('pages.yml chains workflow_run from release-signal.yml on main with zero new permissions and strict guards', () => {
   const workflow = fs
     .readFileSync(path.join(ROOT_DIR, '.github', 'workflows', 'pages.yml'), 'utf8')
     .replace(/^\s*#.*$/gm, '');
@@ -366,6 +387,8 @@ test('pages.yml keeps zero new permissions, drops tag release deploy, uses hourl
   assert.match(workflow, /^permissions:\s*\{\}\s*$/m);
   assert.match(workflow, /^\s*push:\s*$/m);
   assert.match(workflow, /^\s*pull_request:\s*$/m);
+  assert.match(workflow, /^\s*workflow_run:\s*$/m);
+  assert.match(workflow, /workflows:\s*\["Release Event Signal"\]|-\s*"?Release Event Signal"?/);
   assert.match(workflow, /cron:\s*"17 \* \* \* \*"/);
   assert.match(workflow, /^\s*workflow_dispatch:\s*$/m);
   assert.match(workflow, /^\s*validate:\s*$/m);
@@ -374,11 +397,28 @@ test('pages.yml keeps zero new permissions, drops tag release deploy, uses hourl
   assert.match(workflow, /^\s*verify:\s*$/m);
   assert.match(workflow, /scripts\/verify-live-pages\.mjs/);
 
+  // Strict defense-in-depth workflow_run guards preventing fork/PR/non-release spoofing
+  assert.match(workflow, /github\.event\.workflow_run\.event == 'release'/);
+  assert.match(workflow, /github\.event\.workflow_run\.conclusion == 'success'/);
+  assert.match(workflow, /github\.event\.workflow_run\.head_repository\.full_name == github\.repository/);
+  assert.match(workflow, /github\.event\.workflow_run\.repository\.full_name == github\.repository/);
+  assert.match(workflow, /github\.event\.workflow_run\.path == '\.github\/workflows\/release-signal\.yml'/);
+
+  // Zero new permissions, no direct release deploy, no artifact download, no checkout ref override
   assert.doesNotMatch(workflow, /actions:\s*write/);
   assert.doesNotMatch(workflow, /contents:\s*write/);
   assert.doesNotMatch(workflow, /^\s*release:\s*$/m);
-  assert.doesNotMatch(workflow, /^\s*workflow_run:\s*$/m);
   assert.doesNotMatch(workflow, /^\s*redispatch:\s*$/m);
   assert.doesNotMatch(workflow, /actions\/workflows\/pages\.yml\/dispatches/);
+  assert.doesNotMatch(workflow, /download-artifact/);
+  assert.doesNotMatch(workflow, /ref:\s*\$\{\{\s*github\.event\.workflow_run/);
+
+  // Ensure workflow_run context is never interpolated into shell/env/with (only boolean if: gates)
+  const nonIfLines = workflow
+    .split(/\r?\n/)
+    .filter((line) => !/^\s*if:/.test(line))
+    .join('\n');
+  assert.doesNotMatch(nonIfLines, /github\.event\.workflow_run/);
 });
+
 
