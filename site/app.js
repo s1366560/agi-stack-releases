@@ -1,5 +1,6 @@
 const DICT = {
   en: {
+    pageTitle: 'AGI Stack Desktop — Official Downloads',
     brandSub: 'Desktop',
     navDownloads: 'Downloads',
     navVerify: 'Verification',
@@ -10,6 +11,8 @@ const DICT = {
       'Unified Rust agent runtime and native desktop shell with Ed25519-verified update manifests and .blockmap differential auto-updates across macOS, Windows, and Linux.',
     channelStable: 'Stable',
     channelBeta: 'Beta',
+    channelTagStable: 'Stable',
+    channelTagBeta: 'Beta',
     loadingLabel: 'Release catalog',
     loadingTitle: 'Loading installers...',
     platformsTitle: 'All Platforms',
@@ -17,9 +20,11 @@ const DICT = {
     verifyTitle: 'Cryptographic Verification',
     verifySubtitle:
       'Every release ships SHA256SUMS.txt and fail-closed Ed25519 detached signatures (.sig) verified before applying any update.',
+    verifyToggle: 'Show signing key & SHA-256 verification commands',
     trustedKeysTitle: 'Pinned Ed25519 Release Signing Key',
     trustedKeysDesc:
       'Embedded in the desktop shell to verify latest-*.yml update manifests prior to download.',
+    defaultSigningKeyLabel: 'Release Signing Key',
     checksumTitle: 'Verify Downloaded Installer (SHA-256)',
     checksumDesc: 'Compare your local installer checksum against SHA256SUMS.txt from the matching release tag.',
     historyTitle: 'Release History',
@@ -35,7 +40,10 @@ const DICT = {
     publishedLabel: 'Published',
     channelLabel: 'Channel',
     detectedLabel: 'Recommended for your system',
-    chooseMacLabel: 'Detected macOS — choose your processor',
+    chooseMacLabel: 'Detected macOS — choose your Mac chip',
+    choosePlatformLabel: 'Choose your platform',
+    choosePlatformSub: 'Desktop installers are available for macOS, Windows, and Linux.',
+    choosePlatformCta: 'Browse all platform installers',
     firstReleaseLabel: 'Release channel ready',
     firstReleaseTitle: 'First desktop release pending',
     firstReleaseDesc:
@@ -49,7 +57,7 @@ const DICT = {
     shaUnavailable: 'SHA-256 published in SHA256SUMS.txt',
     macReq: 'macOS 14.0+ (Sonoma or newer)',
     winReq: 'Windows 10 / 11',
-    linuxReq: 'Ubuntu 22.04+ (glibc <= 2.35)',
+    linuxReq: 'Ubuntu 22.04+ (glibc 2.35+)',
     macNote:
       'DMG for initial install. Subsequent in-app updates use signed .zip + .blockmap differential patches.',
     winNote:
@@ -63,9 +71,9 @@ const DICT = {
     pubKeyLabel: 'Ed25519 Public Key (Base64)',
     themeDark: 'Dark',
     themeLight: 'Light',
-    archMacArm: 'Apple Silicon (arm64)',
-    archMacX64: 'Intel (x64)',
-    archWinX64: 'Windows x64',
+    archMacArm: 'Apple Silicon (M1–M4)',
+    archMacX64: 'Intel (2020 & earlier)',
+    archWinX64: 'Windows x64 (Standard PC)',
     archWinArm: 'Windows ARM64',
     archLinuxX64: 'Linux x86_64',
     archLinuxArm: 'Linux ARM64',
@@ -74,6 +82,7 @@ const DICT = {
     loadErrorDesc: 'Open GitHub Releases directly to download the latest installers.',
   },
   zh: {
+    pageTitle: 'AGI Stack 桌面客户端 — 官方下载',
     brandSub: '桌面客户端',
     navDownloads: '下载',
     navVerify: '签名校验',
@@ -84,6 +93,8 @@ const DICT = {
       '统一 Rust Agent 运行时与原生桌面壳，内置 Ed25519 清单验签与 .blockmap 差分增量自动更新，覆盖 macOS、Windows 与 Linux 六大架构。',
     channelStable: '正式版 (Stable)',
     channelBeta: '测试版 (Beta)',
+    channelTagStable: '正式版',
+    channelTagBeta: '测试版',
     loadingLabel: '版本目录',
     loadingTitle: '正在加载安装包...',
     platformsTitle: '全平台安装包',
@@ -91,8 +102,10 @@ const DICT = {
     verifyTitle: '完整性与签名校验',
     verifySubtitle:
       '每次发布均附带 SHA256SUMS.txt 与独立 Ed25519 签名（.sig），客户端在下载更新前执行 Fail-Closed 验签。',
+    verifyToggle: '展开签名公钥与 SHA-256 校验命令',
     trustedKeysTitle: '内置 Ed25519 发布签名公钥',
     trustedKeysDesc: '桌面客户端内置该公钥信任根，用于在拉取差分补丁前校验 latest-*.yml 更新清单。',
+    defaultSigningKeyLabel: '发布签名公钥',
     checksumTitle: '校验已下载的安装包（SHA-256）',
     checksumDesc: '将本地文件哈希与同一 Release Tag 下的 SHA256SUMS.txt 核对一致。',
     historyTitle: '版本记录',
@@ -108,7 +121,10 @@ const DICT = {
     publishedLabel: '发布时间',
     channelLabel: '发布通道',
     detectedLabel: '为当前设备推荐',
-    chooseMacLabel: '已检测到 macOS — 请选择芯片架构',
+    chooseMacLabel: '已检测到 macOS — 请按机型芯片选择',
+    choosePlatformLabel: '选择你的操作系统',
+    choosePlatformSub: '提供 macOS、Windows 与 Linux 原生桌面安装包。',
+    choosePlatformCta: '查看全平台安装包',
     firstReleaseLabel: '发布通道已就绪',
     firstReleaseTitle: '首个正式版本即将发布',
     firstReleaseDesc:
@@ -122,7 +138,7 @@ const DICT = {
     shaUnavailable: 'SHA-256 见 SHA256SUMS.txt',
     macReq: 'macOS 14.0+（Sonoma 及以上）',
     winReq: 'Windows 10 / 11',
-    linuxReq: 'Ubuntu 22.04+（glibc <= 2.35）',
+    linuxReq: 'Ubuntu 22.04+（glibc 2.35+）',
     macNote: '首次安装使用 .dmg；应用内增量自动更新通过已签名 .zip 与 .blockmap 执行。',
     winNote: 'NSIS 安装包内置固定升级 GUID，x64 与 ARM64 均支持 .blockmap 差分增量更新。',
     linuxNote: '采用 static-pie AppImage（免装 libfuse2），执行 chmod +x 后即可运行并启用应用内自动更新。',
@@ -132,9 +148,9 @@ const DICT = {
     pubKeyLabel: 'Ed25519 公钥 (Base64)',
     themeDark: '深色',
     themeLight: '浅色',
-    archMacArm: 'Apple Silicon (arm64)',
-    archMacX64: 'Intel (x64)',
-    archWinX64: 'Windows x64',
+    archMacArm: 'Apple Silicon（M1–M4 芯片）',
+    archMacX64: 'Intel（2020 年及更早机型）',
+    archWinX64: 'Windows x64（常见电脑）',
     archWinArm: 'Windows ARM64',
     archLinuxX64: 'Linux x86_64',
     archLinuxArm: 'Linux ARM64',
@@ -149,7 +165,7 @@ const state = {
   theme: detectInitialTheme(),
   channel: 'stable',
   shell: 'mac',
-  detected: { os: 'macos', arch: 'unknown' },
+  detected: { os: 'unknown', arch: 'unknown' },
   catalog: null,
 };
 
@@ -251,8 +267,8 @@ async function detectPlatform() {
     else if (/x86_64|x64|win64|wow64|amd64/i.test(ua)) arch = 'x64';
   }
 
-  state.detected = { os: os === 'unknown' ? 'macos' : os, arch };
-  state.shell = state.detected.os === 'windows' ? 'win' : state.detected.os === 'linux' ? 'linux' : 'mac';
+  state.detected = { os, arch };
+  state.shell = os === 'windows' ? 'win' : os === 'linux' ? 'linux' : 'mac';
 }
 
 function getActiveRelease() {
@@ -280,6 +296,7 @@ function el(tag, attrs = {}, children = []) {
 function applyStaticTranslations() {
   document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
   document.documentElement.dataset.theme = state.theme;
+  document.title = t('pageTitle');
   for (const node of document.querySelectorAll('[data-i18n]')) {
     const key = node.getAttribute('data-i18n');
     if (key) node.textContent = t(key);
@@ -291,15 +308,21 @@ function applyStaticTranslations() {
 }
 
 function renderChannelTabs() {
+  const bar = document.getElementById('channel-bar');
   const stableBtn = document.getElementById('channel-stable');
   const betaBtn = document.getElementById('channel-beta');
   const hasStable = Boolean(state.catalog?.latestStable);
   const hasBeta = Boolean(state.catalog?.latestBeta);
+  if (bar) {
+    bar.hidden = !(hasStable && hasBeta);
+  }
   if (stableBtn) {
+    stableBtn.hidden = !hasStable && hasBeta;
     stableBtn.disabled = !hasStable && hasBeta;
     stableBtn.setAttribute('aria-selected', String(state.channel === 'stable'));
   }
   if (betaBtn) {
+    betaBtn.hidden = !hasBeta;
     betaBtn.disabled = !hasBeta;
     betaBtn.setAttribute('aria-selected', String(state.channel === 'beta'));
   }
@@ -329,7 +352,7 @@ function renderHeroMeta(release) {
     ]),
     el('span', { class: 'hero-meta-item' }, [
       `${t('channelLabel')}: `,
-      el('strong', { text: release.prerelease ? t('channelBeta') : t('channelStable') }),
+      el('strong', { text: release.prerelease ? t('channelTagBeta') : t('channelTagStable') }),
     ]),
   );
 }
@@ -395,7 +418,7 @@ function renderSpotlight(release) {
 
   const { os, arch } = state.detected;
   let heading = `AGI Stack v${release.version}`;
-  let sub = t('macReq');
+  let sub = t('choosePlatformSub');
   let label = t('detectedLabel');
   const buttons = [];
 
@@ -418,7 +441,7 @@ function renderSpotlight(release) {
       buttons.push(makeSpotlightButton(t('archWinX64'), release.platforms.windows.x64, true));
       buttons.push(makeSpotlightButton(t('archWinArm'), release.platforms.windows.arm64, false));
     }
-  } else {
+  } else if (os === 'linux') {
     sub = t('linuxReq');
     if (arch === 'arm64') {
       buttons.push(makeSpotlightButton(t('archLinuxArm'), release.platforms.linux.arm64, true));
@@ -427,6 +450,14 @@ function renderSpotlight(release) {
       buttons.push(makeSpotlightButton(t('archLinuxX64'), release.platforms.linux.x64, true));
       buttons.push(makeSpotlightButton(t('archLinuxArm'), release.platforms.linux.arm64, false));
     }
+  } else {
+    label = t('choosePlatformLabel');
+    sub = t('choosePlatformSub');
+    buttons.push(
+      el('a', { class: 'btn-primary', href: '#platforms' }, [
+        el('span', { text: t('choosePlatformCta') }),
+      ]),
+    );
   }
 
   const validButtons = buttons.filter(Boolean);
@@ -564,6 +595,17 @@ function renderPlatforms(release) {
   );
 }
 
+function resolveVerifyFilename(release, osKey, preferredArch, fallback) {
+  const group = release?.platforms?.[osKey];
+  if (!group) return fallback;
+  const order = preferredArch === 'arm64' ? ['arm64', 'x64'] : preferredArch === 'x64' ? ['x64', 'arm64'] : osKey === 'macos' ? ['arm64', 'x64'] : ['x64', 'arm64'];
+  for (const archKey of order) {
+    const name = group[archKey]?.installer?.name;
+    if (name) return name;
+  }
+  return fallback;
+}
+
 function renderVerification(release) {
   const keysList = document.getElementById('trusted-keys-list');
   if (keysList) {
@@ -573,7 +615,7 @@ function renderVerification(release) {
       keysList.append(
         el('div', { class: 'key-row' }, [
           el('div', { class: 'key-row-head' }, [
-            el('span', { text: `${t('keyIdLabel')} · ${k.label || 'Release Signing Key'}` }),
+            el('span', { text: `${t('keyIdLabel')} · ${k.label || t('defaultSigningKeyLabel')}` }),
             el('button', {
               class: 'copy-mini',
               type: 'button',
@@ -593,10 +635,29 @@ function renderVerification(release) {
   }
 
   const ver = release?.version ?? '0.2.0';
+  const detectedArch = state.detected.arch;
+  const macFile = resolveVerifyFilename(
+    release,
+    'macos',
+    state.detected.os === 'macos' ? detectedArch : 'arm64',
+    `AGI-Stack-${ver}-mac-arm64.dmg`,
+  );
+  const winFile = resolveVerifyFilename(
+    release,
+    'windows',
+    state.detected.os === 'windows' ? detectedArch : 'x64',
+    `AGI-Stack-Setup-${ver}-x64.exe`,
+  );
+  const linuxFile = resolveVerifyFilename(
+    release,
+    'linux',
+    state.detected.os === 'linux' ? detectedArch : 'x64',
+    `AGI-Stack-${ver}-linux-x64.AppImage`,
+  );
   const commands = {
-    mac: `shasum -a 256 -c --ignore-missing SHA256SUMS.txt\n# File: AGI-Stack-${ver}-mac-arm64.dmg`,
-    win: `Get-FileHash .\\AGI-Stack-Setup-${ver}-x64.exe -Algorithm SHA256\n# Compare Hash with SHA256SUMS.txt`,
-    linux: `sha256sum -c --ignore-missing SHA256SUMS.txt\nchmod +x AGI-Stack-${ver}-linux-x64.AppImage\n./AGI-Stack-${ver}-linux-x64.AppImage`,
+    mac: `shasum -a 256 -c --ignore-missing SHA256SUMS.txt\n# File: ${macFile}`,
+    win: `Get-FileHash .\\${winFile} -Algorithm SHA256\n# Compare Hash with SHA256SUMS.txt`,
+    linux: `sha256sum -c --ignore-missing SHA256SUMS.txt\nchmod +x ${linuxFile}\n./${linuxFile}`,
   };
   const cmdEl = document.getElementById('verify-command');
   if (cmdEl) cmdEl.textContent = commands[state.shell] || commands.mac;
@@ -661,7 +722,7 @@ function renderHistory() {
             el('span', { class: 'mono', text: `v${rel.version}` }),
             el('span', {
               class: `channel-tag${rel.prerelease ? ' beta' : ''}`,
-              text: rel.prerelease ? 'Beta' : 'Stable',
+              text: rel.prerelease ? t('channelTagBeta') : t('channelTagStable'),
             }),
           ]),
           el('div', { class: 'history-date' }, [
@@ -699,6 +760,13 @@ function renderAll() {
   renderVerification(active);
   renderHistory();
   renderFooter();
+}
+
+function openVerificationIfTargeted() {
+  if (window.location.hash === '#verification') {
+    const disclosure = document.getElementById('verify-disclosure');
+    if (disclosure) disclosure.open = true;
+  }
 }
 
 function bindEvents() {
@@ -741,10 +809,19 @@ function bindEvents() {
     const text = document.getElementById('verify-command')?.textContent || '';
     if (text) copyText(text);
   });
+
+  for (const link of document.querySelectorAll('a[href="#verification"]')) {
+    link.addEventListener('click', () => {
+      const disclosure = document.getElementById('verify-disclosure');
+      if (disclosure) disclosure.open = true;
+    });
+  }
+  window.addEventListener('hashchange', openVerificationIfTargeted);
 }
 
 async function init() {
   bindEvents();
+  openVerificationIfTargeted();
   await detectPlatform();
   applyStaticTranslations();
 
