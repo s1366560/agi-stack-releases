@@ -21,6 +21,22 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
     rel="stylesheet"
   >
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('agi-dl-theme');
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = t;
+        var l = localStorage.getItem('agi-dl-lang');
+        if (l !== 'en' && l !== 'zh') {
+          l = (navigator.language || '').toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+        }
+        document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
@@ -51,7 +67,7 @@
           <p class="hero-lead" data-i18n="heroLead">
             Unified Rust agent runtime and local desktop shell with Ed25519-verified manifests and .blockmap differential auto-updates across macOS, Windows, and Linux.
           </p>
-          <div class="channel-bar" role="tablist" aria-label="Release channel">
+          <div id="channel-bar" class="channel-bar" role="tablist" aria-label="Release channel">
             <button id="channel-stable" class="channel-tab" type="button" role="tab" aria-selected="true" data-channel="stable" data-i18n="channelStable">
               Stable
             </button>
@@ -90,31 +106,36 @@
           </p>
         </div>
       </div>
-      <div class="verify-panel">
-        <div class="verify-block">
-          <h3 data-i18n="trustedKeysTitle">Pinned Ed25519 Release Signing Key</h3>
-          <p data-i18n="trustedKeysDesc">
-            The desktop client embeds this public key trust store to verify latest-*.yml update manifests before applying any differential update.
-          </p>
-          <div id="trusted-keys-list" class="key-table"></div>
-        </div>
-        <div class="verify-block">
-          <h3 data-i18n="checksumTitle">Verify Downloaded Installer (SHA-256)</h3>
-          <p data-i18n="checksumDesc">
-            Compare the local file hash against SHA256SUMS.txt from the same release tag.
-          </p>
-          <div class="cmd-tabs" role="tablist" aria-label="Verification shell">
-            <button id="cmd-tab-mac" class="cmd-tab" type="button" role="tab" aria-selected="true" data-shell="mac">macOS</button>
-            <button id="cmd-tab-win" class="cmd-tab" type="button" role="tab" aria-selected="false" data-shell="win">Windows</button>
-            <button id="cmd-tab-linux" class="cmd-tab" type="button" role="tab" aria-selected="false" data-shell="linux">Linux</button>
+      <details id="verify-disclosure" class="verify-disclosure">
+        <summary class="verify-summary">
+          <span data-i18n="verifyToggle">Show signing key &amp; SHA-256 verification commands</span>
+        </summary>
+        <div class="verify-panel">
+          <div class="verify-block">
+            <h3 data-i18n="trustedKeysTitle">Pinned Ed25519 Release Signing Key</h3>
+            <p data-i18n="trustedKeysDesc">
+              The desktop client embeds this public key trust store to verify latest-*.yml update manifests before applying any differential update.
+            </p>
+            <div id="trusted-keys-list" class="key-table"></div>
           </div>
-          <div class="code-box">
-            <button id="copy-cmd-btn" class="copy-mini" type="button" data-i18n="copy">Copy</button>
-            <pre id="verify-command"></pre>
+          <div class="verify-block">
+            <h3 data-i18n="checksumTitle">Verify Downloaded Installer (SHA-256)</h3>
+            <p data-i18n="checksumDesc">
+              Compare the local file hash against SHA256SUMS.txt from the same release tag.
+            </p>
+            <div class="cmd-tabs" role="tablist" aria-label="Verification shell">
+              <button id="cmd-tab-mac" class="cmd-tab" type="button" role="tab" aria-selected="true" data-shell="mac">macOS</button>
+              <button id="cmd-tab-win" class="cmd-tab" type="button" role="tab" aria-selected="false" data-shell="win">Windows</button>
+              <button id="cmd-tab-linux" class="cmd-tab" type="button" role="tab" aria-selected="false" data-shell="linux">Linux</button>
+            </div>
+            <div class="code-box">
+              <button id="copy-cmd-btn" class="copy-mini" type="button" data-i18n="copy">Copy</button>
+              <pre id="verify-command"></pre>
+            </div>
+            <div id="verify-artifact-links" class="artifact-links"></div>
           </div>
-          <div id="verify-artifact-links" class="artifact-links"></div>
         </div>
-      </div>
+      </details>
     </section>
 
     <section id="history" class="section" aria-labelledby="history-heading">
